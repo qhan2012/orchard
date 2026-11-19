@@ -14,3 +14,10 @@
 - DECISION (user): the light check also extracts metrics; they are part of each report.
 - Design: the worker appends metrics to `reports/metrics.log`, one line per reading. A passed design verdict holds a `## Watch` list. The light check reads the metrics tail, reports the newest values, compares them with the watch list, and writes `metrics:` to the task file. The deep check runs only on an event (a gate waits, a `watch:` line, or the person asks), never on a clock.
 - Proposal sections changed: 2a (new), 4 (design items 4 and 10, metrics.log), 5 (verdict `## Watch`), 6 and 6a, 9, 10, 11 (questions 9 and 10).
+
+## 3. Proposal cut to a minimal version (2026-11-19)
+- DECISION (user): the first crosscheck proposal is over-engineered. Keep only what was asked for.
+- Kept: plan review (once, before the first long run), result review (before `done` is reported), and metrics in each light-check report. Deep review runs only on an event.
+- Left out until a real task shows the need: a review before each experiment, watch lists, cost thresholds, launch-without-pass detection, extra revise rounds. Each has an "add it when" condition in proposal section 7.
+- Advice given to the user: run one real task (`docs/first-run.md`) before more design.
+- The ops-agent proposal (2026-11-16, in chat only) was also judged over-engineered. Not written to the repo.
