@@ -69,6 +69,7 @@ This skill has all that you need. `DESIGN.md` gives the reasons; do not load it 
    Wait for the person's answer. One "yes" accepts the card, the plan, and the directory. If they change one part, show only that part again. Do not make the directory before they agree. If they say no to the task, delete the draft `tasks/<task>.md`. The input files are still in `files/`.
    Home must keep free space in every case: the agent and herdr write their state under home.
    **First use of a target** (no `workdir` in `targets.yaml`): also ask what commands cannot show: the quota command for shared filesystems, the file-count quota, the purge policy, and if compute nodes see the same path. Write the choice to `targets.yaml` (`workdir`, optional `datadir`) and the reasons to `memory/target-<target>.md`. For a new disk: `mkdir -p <workdir> && chmod 700 <workdir>`.
+   **First `claude` worker on a machine** (the target, or `local`): also ask on the same screen: "Pre-accept Claude Code's first-start dialogs here? (trust `<workdir>`; accept bypass mode)". Write the answer to `memory/target-<target>.md`. Step 7 acts on it.
 4. **Make the workspace.** First move the task's input files out of the inbox: `mkdir -p tasks/<task> && mv files/<name> ... tasks/<task>/` (the directory can exist already, with `plan-notes.md`). Write their names to `files:` in the task file. Then read `<url> <sha>` from the one non-comment line of `HARNESS` in this repo.
    ```bash
    test -e W && echo EXISTS     # EXISTS: stop and tell the person
@@ -106,6 +107,39 @@ This skill has all that you need. `DESIGN.md` gives the reasons; do not load it 
    ```
    On a target, each line is one remote command in single quotes, for example:
    `E 'herdr --session S agent prompt <task> "Read README.md § Project Scope and CLAUDE.md. Then do the task in autonomous long-run mode." --wait --until working --timeout 15000'`
+   **Pre-accept Claude Code's dialogs** (`claude` workers only, and only if memory says the person agreed for this machine). Claude Code asks "trust this folder" in each new folder, and "accept bypass mode" the first time it runs with `--dangerously-skip-permissions`. Both answers can be written ahead of time, before `agent start`. Get the absolute path first: `E 'cd <workdir> && pwd -P'`. Then run the script below where the agent runs. Send it on stdin: `E 'python3 - <abs workdir> <F>' <<'EOF'`, then the script, then a line `EOF` (locally, the same without `E`). `<F>` is `1` if `agent_args` has `--dangerously-skip-permissions`, else `0`.
+   ```python
+   import json, os, sys, tempfile
+   wd, skip = sys.argv[1], sys.argv[2] == "1"
+   def merge(path, change):
+       try:
+           d = json.load(open(path))
+       except FileNotFoundError:
+           d = {}
+       if not change(d):
+           return "already set"
+       os.makedirs(os.path.dirname(path), exist_ok=True)
+       fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+       with os.fdopen(fd, "w") as f:
+           json.dump(d, f, indent=2)
+       os.chmod(tmp, 0o600)
+       os.replace(tmp, path)
+       return "written"
+   def trust(d):
+       p = d.setdefault("projects", {}).setdefault(wd, {})
+       new = p.get("hasTrustDialogAccepted") is not True
+       p["hasTrustDialogAccepted"] = True
+       return new
+   def bypass(d):
+       new = d.get("skipDangerousModePermissionPrompt") is not True
+       d["skipDangerousModePermissionPrompt"] = True
+       return new
+   home = os.path.expanduser("~")
+   print("trust", wd, merge(home + "/.claude.json", trust))
+   if skip:
+       print("bypass", merge(home + "/.claude/settings.json", bypass))
+   ```
+   It only adds keys; it never removes or changes others. If a file is not valid JSON, the script fails: stop and tell the person. Trust on `<workdir>` covers every workspace in it, because a workspace has no `.git`. Run it at every publish: a running Claude Code there can write back its own copy of `~/.claude.json` without the key. This is not a documented interface (checked on Claude Code 2.1.328, memory `claude-code-dialogs`), so the dialog can still come: then do "First-start dialog" below.
    **First-start dialog.** A new directory often makes the agent ask a question before it accepts input (trust this folder, log in, choose a mode). Then `agent start` returns the error `agent_not_ready` (the agent is there and keeps its name), `agent_status` is `blocked`, and herdr refuses the prompt (`agent_blocked`). Do not send keys. Read the screen (`agent read <task> --lines 40`), tell the person what it asks, and ask them to answer it in the herdr TUI (their own herdr window for a local agent, or `herdr --remote <host> --session orchard` for a target). When the status is `idle` or `done` (both mean ready), send the prompt. Record in `memory/target-<target>.md` what this agent kind asks at first start there.
    **The prompt must be confirmed.** `--wait --until working --timeout 15000` returns as soon as the agent is `working` (some seconds). It does not wait for the turn to end. Always use these three options together: `--wait` alone waits for hours.
    - Exit 0, and `agent_status` in the reply is `working`: the prompt arrived.
