@@ -11,7 +11,7 @@ cp targets.example.yaml targets.yaml     # edit; keep ProxyJump etc. in ~/.ssh/c
 ssh -o BatchMode=yes <host> true         # the master never answers a password prompt
 ```
 
-Workers run without permission prompts by default (`DESIGN.md` 4f). You choose the master's own permission mode when you start `claude`.
+Workers run without permission prompts by default (`DESIGN.md` 4, "Workers skip permission prompts"). On the first `claude` worker on a machine, the master asks if it may pre-accept Claude Code's first-start dialogs there, so you do not have to answer them in the TUI. You choose the master's own permission mode when you start `claude`.
 
 Start the master inside your own herdr (the default session is fine). The master and local workers then share that session, and herdr tells you when any of them needs you:
 
@@ -52,7 +52,7 @@ This repo is public. Your machine list, task files, machine memory, and reports 
 
 ```
 .
-├── DESIGN.md             # the design, section by section
+├── DESIGN.md             # why: decisions and reasons (the skills say how)
 ├── HARNESS               # pinned harness repo + commit used for every task workspace
 ├── CLAUDE.md             # master rules (AGENTS.md, .cursorrules point here)
 ├── targets.yaml          # machine list (gitignored; see targets.example.yaml)
@@ -62,7 +62,7 @@ This repo is public. Your machine list, task files, machine memory, and reports 
 ├── .claude/hooks/        # guard.py + ../settings.json: three hard rules (needs python3)
 ├── memory/ + MEMORY.md   # target-<name>.md per machine (gitignored); entries end with (verified date, source)
 ├── reports/              # gitignored: YYYY-MM-DD_worklog.md; tasks/<task>/ = records copied back by /close
-└── docs/                 # first-run.md (do this first); history/ = worklogs of the design work
+└── docs/                 # first-run.md (do this first); herdr-skill.md; history/ = design worklogs
 ```
 
 ## Project Scope
@@ -81,7 +81,7 @@ This repo is public. Your machine list, task files, machine memory, and reports 
 
 **Scope boundary.**
 - In scope: the machine list, task files, skills, memory.
-- Out of scope: any code except the guard hook (see `DESIGN.md` 9 and 10), installing herdr or agents on targets, changing cluster configuration, merging code.
+- Out of scope: any code except the guard hook (see `DESIGN.md` 8 and 9), installing herdr or agents on targets, changing cluster configuration, merging code.
 
 **Constraints.**
 - The local machine has no scheduler. Scheduler commands run on the head or jumper.
